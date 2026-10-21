@@ -1,0 +1,13 @@
+﻿/* Bootstrap provides the components, spacing, and responsive layout. */
+:root {
+  --bs-font-sans-serif: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.app-container {
+  max-width: 64rem;
+}
+
+:focus-visible {
+  outline: 3px solid #0a58ca;
+  outline-offset: 3px;
+}
