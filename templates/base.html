@@ -27,7 +27,18 @@
     <header class="navbar bg-white border-bottom">
       <div class="container app-container py-2 gap-2">
         <a class="navbar-brand fw-semibold mb-0" href="{% url 'journal:home' %}">SymptomLog</a>
-        <span class="small text-body-secondary">Portfolio demo</span>
+        <nav class="d-flex flex-wrap align-items-center gap-3" aria-label="Account">
+          {% if user.is_authenticated %}
+            <span class="small text-body-secondary">Signed in as <strong class="text-break">{{ user.get_username }}</strong></span>
+            <form method="post" action="{% url 'journal:logout' %}" class="mb-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-secondary btn-sm">Log out</button>
+            </form>
+          {% else %}
+            <a href="{% url 'journal:login' %}" class="link-secondary">Log in</a>
+            <a href="{% url 'journal:register' %}" class="btn btn-primary btn-sm">Create account</a>
+          {% endif %}
+        </nav>
       </div>
     </header>
     <main id="main" class="container app-container flex-grow-1 py-4 py-md-5" tabindex="-1">

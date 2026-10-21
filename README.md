@@ -4,7 +4,7 @@ A small, server-rendered Django symptom journal intended to demonstrate practica
 
 ## Implementation status
 
-Implemented: uv dependency management, environment-based Django configuration, SQLite, a responsive landing page, and the symptom-entry model with migrations and model tests. Authentication, entry management, filtering, and visualization are the remaining milestones.
+Implemented: project configuration, the symptom-entry model and migration, registration, login, logout, responsive Bootstrap templates, and model/authentication tests. Entry management, filtering, and visualization are the remaining milestones.
 
 ## Local setup
 
@@ -34,12 +34,13 @@ uv run --env-file .env manage.py test
 uv run black --check .
 ```
 
-The model tests cover severity boundaries, database constraints on inserts and updates, required fields, text length limits, timestamps, deterministic ordering, and owner deletion. Workflow and permission tests will accompany authentication and entry management.
+The model tests cover severity boundaries, database constraints on inserts and updates, required fields, text length limits, timestamps, deterministic ordering, and owner deletion. Authentication tests cover registration validation, password hashing, privilege-field rejection, invalid credentials, inactive users, safe redirects, and POST-only logout. CSRF checks are explicitly enabled for the full account workflow and missing-token rejection tests. Entry permission tests will accompany entry management.
 
-Run only the model tests with:
+Run an individual test module with:
 
 ```powershell
 uv run --env-file .env manage.py test journal.tests.test_models
+uv run --env-file .env manage.py test journal.tests.test_auth
 ```
 
 Format Python files with `uv run black .`.
@@ -47,12 +48,22 @@ Format Python files with `uv run black .`.
 ## Architecture
 
 - `config/`: environment-aware settings, root URLs, WSGI and ASGI entry points.
-- `journal/`: the symptom-entry model, migrations, tests, views, and URLs. Forms will be added with the entry workflows.
+- `journal/`: the symptom-entry model, authentication forms, views, URLs, migrations, and tests.
 - `templates/`: shared base template and journal pages.
 - `static/`: minimal local CSS for typography, content width, and keyboard focus. Bootstrap supplies the standard components and responsive layout.
 - `pyproject.toml` and `uv.lock`: declared dependencies and reproducible resolutions. This is an application, not an installable Python package.
 
-Python is restricted to the 3.13 series to keep local and deployment runtimes aligned. Django's standard authentication, session, CSRF, password validation, and security middleware are enabled. Timestamps will use Django's timezone-aware handling, with UTC as the default application timezone.
+Python is restricted to the 3.13 series to keep local and deployment runtimes aligned. Django's standard authentication, session, CSRF, password validation, and security middleware are enabled. Timestamps use Django's timezone-aware handling, with UTC as the default application timezone.
+
+## Authentication
+
+- `/accounts/register/`: username/password registration using Django's `UserCreationForm`. Successful registration redirects to login with a confirmation message. No email address is collected.
+- `/accounts/login/`: Django's `LoginView` and `AuthenticationForm`, with Bootstrap widget styling. Django validates the `next` redirect target to prevent redirects to untrusted sites. The default destination is the home page.
+- `/accounts/logout/`: Django's `LogoutView`, invoked by a CSRF-protected POST form in the navigation. GET requests do not log users out.
+
+The built-in user model, session backend, password hashing, and password validators provide the authentication behavior. Form subclasses only add styling and password-manager autocomplete attributes. A small registration view handles user creation; it does not accept user privilege fields. Password reset and email verification are outside this demo's scope.
+
+To try the workflow, start the development server, create a demo account from the home page, log in, and use the navigation's logout button. Journal-entry pages are not available yet.
 
 ## Entry model
 

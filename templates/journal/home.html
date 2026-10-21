@@ -7,6 +7,12 @@
     <div class="col-lg-8">
       <h1 id="welcome-title" class="h3 mb-3">Symptom journal</h1>
       <p class="text-body-secondary mb-4">Record symptom observations, severity, and notes, then review their history over time.</p>
+      {% if not user.is_authenticated %}
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          <a href="{% url 'journal:register' %}" class="btn btn-primary">Create account</a>
+          <a href="{% url 'journal:login' %}" class="btn btn-outline-secondary">Log in</a>
+        </div>
+      {% endif %}
       <aside class="border rounded bg-white p-4" aria-labelledby="demo-title">
         <h2 id="demo-title" class="h6">About this demo</h2>
         <p class="mb-0">Use made-up observations only. This demonstration provides no diagnosis, treatment recommendations, or claims of clinical validity.</p>
