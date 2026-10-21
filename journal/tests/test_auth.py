@@ -130,7 +130,7 @@ class AuthenticationTests(TestCase):
                     reverse("journal:register"), self.registration_data
                 )
 
-                self.assertRedirects(response, reverse("journal:home"))
+                self.assertRedirects(response, reverse("journal:entry_list"))
                 self.assertEqual(get_user_model().objects.count(), 1)
                 self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
 
@@ -151,13 +151,13 @@ class AuthenticationTests(TestCase):
         self.assertContains(response, 'autocomplete="current-password"')
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
 
-    def test_login_authenticates_and_redirects_home(self):
+    def test_login_authenticates_and_redirects_to_history(self):
         response = self.client.post(
             reverse("journal:login"),
             {"username": self.user.username, "password": self.password},
         )
 
-        self.assertRedirects(response, reverse("journal:home"))
+        self.assertRedirects(response, reverse("journal:entry_list"))
         self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
 
     def test_invalid_login_uses_generic_errors_and_keeps_password_out_of_html(self):
@@ -192,7 +192,7 @@ class AuthenticationTests(TestCase):
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_login_preserves_a_local_next_target_through_the_form(self):
-        target = reverse("journal:home") + "?from=login"
+        target = reverse("journal:entry_create") + "?from=login"
         response = self.client.get(reverse("journal:login"), {"next": target})
         self.assertContains(response, f'name="next" value="{target}"')
 
@@ -202,6 +202,24 @@ class AuthenticationTests(TestCase):
         )
 
         self.assertRedirects(response, target)
+
+    def test_login_with_home_next_redirects_onward_to_history_without_a_loop(self):
+        response = self.client.post(
+            reverse("journal:login"),
+            {
+                "username": self.user.username,
+                "password": self.password,
+                "next": reverse("journal:home"),
+            },
+            follow=True,
+        )
+
+        self.assertEqual(
+            response.redirect_chain,
+            [(reverse("journal:home"), 302), (reverse("journal:entry_list"), 302)],
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "journal/entry_list.html")
 
     def test_login_rejects_external_next_targets(self):
         for target in (
@@ -220,7 +238,7 @@ class AuthenticationTests(TestCase):
                     },
                 )
 
-                self.assertRedirects(response, reverse("journal:home"))
+                self.assertRedirects(response, reverse("journal:entry_list"))
                 self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
 
     def test_logout_post_clears_authentication(self):
@@ -241,12 +259,13 @@ class AuthenticationTests(TestCase):
 
     def test_navigation_reflects_authentication_state(self):
         response = self.client.get(reverse("journal:home"))
+        self.assertTemplateUsed(response, "journal/home.html")
         self.assertContains(response, f'href="{reverse("journal:register")}"')
         self.assertContains(response, f'href="{reverse("journal:login")}"')
         self.assertNotContains(response, f'action="{reverse("journal:logout")}"')
 
         self.client.force_login(self.user)
-        response = self.client.get(reverse("journal:home"))
+        response = self.client.get(reverse("journal:entry_list"))
 
         self.assertContains(response, self.user.username)
         self.assertContains(
@@ -256,6 +275,16 @@ class AuthenticationTests(TestCase):
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
         self.assertNotContains(response, f'href="{reverse("journal:register")}"')
         self.assertNotContains(response, f'href="{reverse("journal:login")}"')
+
+    def test_home_redirects_authenticated_users_to_history_without_caching(self):
+        self.client.force_login(self.user)
+
+        for method in ("get", "head"):
+            with self.subTest(method=method):
+                response = getattr(self.client, method)(reverse("journal:home"))
+
+                self.assertRedirects(response, reverse("journal:entry_list"))
+                self.assertIn("no-store", response.headers["Cache-Control"])
 
     def test_registration_and_login_require_csrf_tokens(self):
         client = Client(enforce_csrf_checks=True)
@@ -274,7 +303,7 @@ class AuthenticationTests(TestCase):
     def test_logout_requires_a_csrf_token(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.user)
-        client.get(reverse("journal:home"))
+        client.get(reverse("journal:entry_list"))
 
         response = client.post(reverse("journal:logout"))
 
@@ -301,12 +330,12 @@ class AuthenticationTests(TestCase):
                 "csrfmiddlewaretoken": token,
             },
         )
-        self.assertRedirects(response, reverse("journal:home"))
+        self.assertRedirects(response, reverse("journal:entry_list"))
         user = get_user_model().objects.get(username=self.registration_data["username"])
         self.assertEqual(client.session[SESSION_KEY], str(user.pk))
         self.assertNotEqual(client.cookies["csrftoken"].value, token)
 
-        client.get(reverse("journal:home"))
+        client.get(reverse("journal:entry_list"))
         response = client.post(
             reverse("journal:logout"),
             {"csrfmiddlewaretoken": client.cookies["csrftoken"].value},

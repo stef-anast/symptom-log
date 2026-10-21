@@ -1,27 +1,101 @@
 {% extends "base.html" %}
 
-{% block title %}Welcome · SymptomLog{% endblock %}
+{% block title %}Home - SymptomLog{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.0/dist/css/tabler-marketing.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+{% endblock %}
 
 {% block content %}
-  <section class="row" aria-labelledby="welcome-title">
-    <div class="col-lg-8">
-      <h1 id="welcome-title" class="h3 mb-3">Symptom journal</h1>
-      <p class="text-body-secondary mb-4">Record symptom observations, severity, and notes, then review their history over time.</p>
-      {% if user.is_authenticated %}
-        <div class="d-flex flex-wrap gap-2 mb-4">
-          <a href="{% url 'journal:entry_create' %}" class="btn btn-primary">Add entry</a>
-          <a href="{% url 'journal:entry_list' %}" class="btn btn-outline-secondary">View history</a>
+  <section class="hero py-4 py-md-5" aria-labelledby="home-title">
+    <div class="hero-subheader text-primary">Portfolio demo - synthetic data only</div>
+    <h1 id="home-title" class="hero-title mb-3">A simple symptom journal</h1>
+    <p class="hero-description mb-4">Record an observation, add a severity score, and review your entries over time. Keep everything in one straightforward journal.</p>
+    <div class="d-flex flex-wrap justify-content-center gap-3 mb-3">
+      <a href="{% url 'journal:register' %}" class="btn btn-primary btn-lg">Create account</a>
+      <a href="{% url 'journal:login' %}" class="btn btn-lg">Log in</a>
+    </div>
+    <p class="text-secondary small mb-0">Use fictional observations only. No email address required.</p>
+  </section>
+
+  <section class="card mb-4" aria-labelledby="preview-title">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-3">
+      <div>
+        <h2 id="preview-title" class="card-title mb-1">A look inside the journal</h2>
+        <p class="text-secondary small mb-0">A chronological record, with severity and notes at a glance.</p>
+      </div>
+      <span class="badge bg-blue-lt">Fictional preview</span>
+    </div>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Fictional journal preview; scroll horizontally if needed">
+      <table class="table table-vcenter card-table mb-0">
+        <caption class="px-3">Static examples only, separate from your journal. All example times use UTC.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Observation</th>
+            <th scope="col">Severity</th>
+            <th scope="col">Recorded</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="fw-medium">Sample headache</div>
+              <div class="text-secondary small">Fictional observation for the demo.</div>
+            </td>
+            <td><span class="badge bg-blue-lt">3/10</span></td>
+            <td class="text-secondary"><time datetime="2026-10-20T09:00:00Z">20 Oct 2026, 09:00</time></td>
+          </tr>
+          <tr>
+            <td>
+              <div class="fw-medium">Sample fatigue</div>
+              <div class="text-secondary small">An example of an optional note.</div>
+            </td>
+            <td><span class="badge bg-blue-lt">5/10</span></td>
+            <td class="text-secondary"><time datetime="2026-10-19T18:30:00Z">19 Oct 2026, 18:30</time></td>
+          </tr>
+          <tr>
+            <td>
+              <div class="fw-medium">Sample nausea</div>
+              <div class="text-secondary small">Another made-up journal entry.</div>
+            </td>
+            <td><span class="badge bg-blue-lt">2/10</span></td>
+            <td class="text-secondary"><time datetime="2026-10-18T12:00:00Z">18 Oct 2026, 12:00</time></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mb-4" aria-labelledby="features-title">
+    <h2 id="features-title" class="visually-hidden">What you can do</h2>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <span class="avatar bg-blue-lt mb-3" aria-hidden="true">{% include "includes/icons/plus.html" only %}</span>
+            <h3 class="card-title">Record an observation</h3>
+            <p class="text-secondary mb-0">Add a symptom, severity from 1 to 10, and a recorded time. Include notes when useful.</p>
+          </div>
         </div>
-      {% else %}
-        <div class="d-flex flex-wrap gap-2 mb-4">
-          <a href="{% url 'journal:register' %}" class="btn btn-primary">Create account</a>
-          <a href="{% url 'journal:login' %}" class="btn btn-outline-secondary">Log in</a>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <span class="avatar bg-blue-lt mb-3" aria-hidden="true">{% include "includes/icons/history.html" only %}</span>
+            <h3 class="card-title">Review your history</h3>
+            <p class="text-secondary mb-0">Browse your entries, filter by date, and view severity over time in a simple chart.</p>
+          </div>
         </div>
-      {% endif %}
-      <aside class="border rounded bg-white p-4" aria-labelledby="demo-title">
-        <h2 id="demo-title" class="h6">About this demo</h2>
-        <p class="mb-0">Use made-up observations only. This demonstration provides no diagnosis, treatment recommendations, or claims of clinical validity.</p>
-      </aside>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100">
+          <div class="card-body">
+            <span class="avatar bg-blue-lt mb-3" aria-hidden="true">{% include "includes/icons/pencil.html" only %}</span>
+            <h3 class="card-title">Keep your journal up to date</h3>
+            <p class="text-secondary mb-0">Edit an observation or remove an entry. Each account has its own journal.</p>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 {% endblock %}

@@ -4,7 +4,7 @@ A small, server-rendered Django symptom journal intended to demonstrate practica
 
 ## Implementation status
 
-Implemented: project configuration, authentication, symptom-entry creation/history/editing/deletion, date filtering, pagination, severity visualization, Bootstrap templates, and automated tests. Deployment preparation, demo data, screenshots, and final review remain.
+Implemented: project configuration, authentication, symptom-entry creation/history/editing/deletion, date filtering, pagination, severity visualization, Tabler templates, and automated tests. Deployment preparation, demo data, screenshots, and final review remain.
 
 ## Local setup
 
@@ -52,7 +52,7 @@ Format Python files with `uv run black .`.
 - `journal/`: the symptom-entry model, authentication/entry/filter forms, views, URLs, migrations, and tests.
 - `static/js/trend.js`: a small Chart.js configuration; Django selects the observations and safely serializes chart data.
 - `templates/`: shared base template and journal pages.
-- `static/`: minimal local CSS for typography, content width, and keyboard focus. Bootstrap supplies the standard components and responsive layout.
+- `static/`: minimal local CSS for typography, content width, and keyboard focus. Tabler supplies the standard components and responsive layout.
 - `pyproject.toml` and `uv.lock`: declared dependencies and reproducible resolutions. This is an application, not an installable Python package.
 
 Python is restricted to the 3.13 series to keep local and deployment runtimes aligned. Django's standard authentication, session, CSRF, password validation, and security middleware are enabled. Timestamps use Django's timezone-aware handling, with UTC as the default application timezone.
@@ -60,12 +60,14 @@ Python is restricted to the 3.13 series to keep local and deployment runtimes al
 ## Authentication
 
 - `/accounts/register/`: username/password registration using Django's `UserCreationForm`. Successful registration redirects to login with a confirmation message. No email address is collected.
-- `/accounts/login/`: Django's `LoginView` and `AuthenticationForm`, with Bootstrap widget styling. Django validates the `next` redirect target to prevent redirects to untrusted sites. The default destination is the home page.
+- `/accounts/login/`: Django's `LoginView` and `AuthenticationForm`, with Tabler-compatible widget styling. Django validates the `next` redirect target to prevent redirects to untrusted sites. The default destination is entry history (`/entries/`); a safe `next` URL takes precedence.
 - `/accounts/logout/`: Django's `LogoutView`, invoked by a CSRF-protected POST form in the navigation. GET requests do not log users out.
 
 The built-in user model, session backend, password hashing, and password validators provide the authentication behavior. Form subclasses only add styling and password-manager autocomplete attributes. A small registration view handles user creation; it does not accept user privilege fields. Password reset and email verification are outside this demo's scope.
 
-To try the workflow, start the development server, create a demo account from the home page, log in, add a fictional entry, and open History. Use a second demo account to verify that entries are isolated between accounts.
+The landing page (`/`) introduces the application to signed-out visitors. Signed-in users visiting `/` or the registration page are redirected to their entry history. Logout returns to the public landing page. The home response is not cached because its destination depends on authentication state.
+
+To try the workflow, start the development server, create a demo account from the home page, and log in to open History. Add a fictional entry, then use a second demo account to verify that entries are isolated between accounts.
 
 ## Entry workflows
 
@@ -108,11 +110,19 @@ Ownership is a required relationship, not an authorization mechanism by itself. 
 
 ## Styling
 
-[Bootstrap 5.3.8](https://getbootstrap.com/docs/5.3/getting-started/introduction/) is loaded as a version-pinned stylesheet from jsDelivr, with Subresource Integrity verification. Use Bootstrap's standard form, button, table, and layout classes in Django templates. No Node.js installation, CSS build step, or Bootstrap JavaScript is required.
+[Tabler 1.7.0](https://docs.tabler.io/ui/getting-started/frameworks/django) supplies the page layout, navigation, cards, forms, badges, and empty states. Its Bootstrap-based stylesheet is loaded from a version-pinned jsDelivr URL with the integrity hash published in Tabler's installation guide. It replaces the standalone Bootstrap stylesheet. No Node.js installation or CSS build step is required.
 
-The browser needs an internet connection to load Bootstrap. If the CDN is unavailable, the page remains readable but loses its Bootstrap styling. Bootstrap can be self-hosted through Django static files later if offline operation becomes a requirement.
+The application uses Tabler's free, MIT-licensed core. Only its CSS is needed: navigation stays visible on mobile, confirmation uses a separate page, and the chart data uses native HTML details. There are no dropdowns or modals requiring Tabler JavaScript. Chart.js remains responsible for the severity visualization.
 
-[Source Sans 3](https://fonts.google.com/specimen/Source+Sans+3) is loaded from Google Fonts in weights 400, 500, 600, and 700. Bootstrap's shared font variable applies it throughout the interface. `display=swap` keeps text visible while the font loads, and system fonts provide a fallback if Google Fonts is unavailable.
+The landing page also loads Tabler's version-pinned marketing stylesheet for its hero layout. A clearly labeled static journal preview and feature cards introduce the main workflow; the preview does not query or display any account's entries.
+
+The app uses six original [Tabler Icons](https://github.com/tabler/tabler-icons/tree/main/icons/outline). Five journal action icons are stored as inline SVG template includes under `templates/includes/icons/`. Their geometry is copied unchanged from the upstream SVG files; only the `icon` class and decorative accessibility attributes are added. They inherit the surrounding text color. Journal actions retain visible labels; the compact mobile logout control has an accessible label. No icon font, package installation, or additional network request is needed. Attribution and the MIT license are included in `licenses/tabler-icons.txt`.
+
+`static/favicon.svg` contains the original notebook geometry with a blue rounded-square background and white strokes. The browser tab and navigation header share this local static asset. Signed-out account actions appear on the landing page and account pages; the navbar shows account details and logout only when signed in. The header stays on one row, truncates long usernames, and uses an icon-only logout button on phones. The footer links to the developer's GitHub profile, while the landing-page project description explains the CareAcross application context.
+
+The browser needs an internet connection to load Tabler. If the CDN is unavailable, forms and journal workflows remain usable but lose the theme styling. Tabler can be self-hosted through Django static files later if offline operation becomes a requirement.
+
+[Source Sans 3](https://fonts.google.com/specimen/Source+Sans+3) is loaded from Google Fonts in weights 400, 500, 600, and 700. Tabler's shared font variables apply it throughout the interface. `display=swap` keeps text visible while the font loads, and system fonts provide a fallback if Google Fonts is unavailable.
 
 ## Configuration
 

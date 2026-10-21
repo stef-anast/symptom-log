@@ -11,8 +11,11 @@ from .forms import DateRangeForm, RegistrationForm, SymptomEntryForm
 from .models import SymptomEntry
 
 
+@never_cache
 @require_safe
 def home(request):
+    if request.user.is_authenticated:
+        return redirect("journal:entry_list")
     return render(request, "journal/home.html")
 
 
@@ -21,7 +24,7 @@ def home(request):
 @require_http_methods(["GET", "POST"])
 def register(request):
     if request.user.is_authenticated:
-        return redirect("journal:home")
+        return redirect("journal:entry_list")
 
     form = RegistrationForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():

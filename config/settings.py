@@ -87,7 +87,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LOGIN_URL = "journal:login"
-LOGIN_REDIRECT_URL = "journal:home"
+LOGIN_REDIRECT_URL = "journal:entry_list"
 LOGOUT_REDIRECT_URL = "journal:home"
 
 LANGUAGE_CODE = "en-us"

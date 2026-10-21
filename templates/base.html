@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="SymptomLog, a minimal Django journal built with synthetic data.">
     <title>{% block title %}SymptomLog{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -15,47 +16,56 @@
     >
     <link
       rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      href="https://cdn.jsdelivr.net/npm/@tabler/core@1.7.0/dist/css/tabler.min.css"
+      integrity="sha384-/ZecLhD4wkLsbjdJWUEWeSZJJSEQ3XCPdtLmmm6SW128l+eSNplV12po3tSK7pdy"
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     >
+    {% block extra_css %}{% endblock %}
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
   </head>
-  <body class="d-flex flex-column min-vh-100 bg-body-tertiary">
-    <a class="visually-hidden-focusable position-absolute top-0 start-0 z-3 bg-white border p-3" href="#main">Skip to content</a>
-    <header class="navbar bg-white border-bottom">
-      <div class="container app-container py-2 gap-2">
-        <a class="navbar-brand fw-semibold mb-0" href="{% url 'journal:home' %}">SymptomLog</a>
-        <nav class="d-flex flex-wrap align-items-center gap-3" aria-label="Account">
+  <body>
+    <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+    <div class="page">
+      <header class="navbar d-print-none">
+        <div class="container-xl app-container flex-nowrap gap-2 gap-sm-3 py-2">
+          <a class="navbar-brand d-flex align-items-center flex-shrink-0 gap-2 m-0 text-nowrap" href="{% url 'journal:home' %}">
+            <img src="{% static 'favicon.svg' %}" class="navbar-brand-image" width="32" height="32" alt="">
+            SymptomLog
+          </a>
           {% if user.is_authenticated %}
-            <a href="{% url 'journal:entry_list' %}" class="link-secondary">History</a>
-            <a href="{% url 'journal:entry_create' %}" class="btn btn-primary btn-sm">Add entry</a>
-            <span class="small text-body-secondary">Signed in as <strong class="text-break">{{ user.get_username }}</strong></span>
-            <form method="post" action="{% url 'journal:logout' %}" class="mb-0">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-outline-secondary btn-sm">Log out</button>
-            </form>
-          {% else %}
-            <a href="{% url 'journal:login' %}" class="link-secondary">Log in</a>
-            <a href="{% url 'journal:register' %}" class="btn btn-primary btn-sm">Create account</a>
+            <nav class="navbar-account d-flex flex-nowrap align-items-center justify-content-end gap-2 gap-sm-3 ms-auto" aria-label="Account">
+              <span class="account-name d-block small text-secondary text-truncate" title="{{ user.get_username }}"><span class="d-none d-md-inline">Signed in as </span><strong>{{ user.get_username }}</strong></span>
+              <form method="post" action="{% url 'journal:logout' %}" class="flex-shrink-0 mb-0">
+                {% csrf_token %}
+                <button type="submit" class="navbar-logout btn btn-sm gap-2" aria-label="Log out" title="Log out">{% include "includes/icons/logout.html" only %}<span class="d-none d-sm-inline">Log out</span></button>
+              </form>
+            </nav>
           {% endif %}
-        </nav>
-      </div>
-    </header>
-    <main id="main" class="container app-container flex-grow-1 py-4 py-md-5" tabindex="-1">
-      {% if messages %}
-        <div aria-live="polite">
-          {% for message in messages %}
-            <p class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% else %}alert-info{% endif %}">{{ message }}</p>
-          {% endfor %}
         </div>
-      {% endif %}
-      {% block content %}{% endblock %}
-    </main>
-    <footer class="border-top bg-white py-3">
-      <p class="container app-container small text-body-secondary mb-0">Synthetic data only. A portfolio demonstration, not a medical product.</p>
-    </footer>
+      </header>
+      <div class="page-wrapper">
+        <main id="main" class="page-body py-2 py-md-3" tabindex="-1">
+          <div class="container-xl app-container">
+            {% if messages %}
+              <div aria-live="polite">
+                {% for message in messages %}
+                  <p class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% else %}alert-info{% endif %}">{{ message }}</p>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+          </div>
+        </main>
+        <footer class="footer footer-transparent mt-auto">
+          <div class="container-xl app-container d-flex align-items-center justify-content-center text-secondary small">
+            <nav aria-label="Developer contact">
+              <a href="https://github.com/stef-anast" class="link-secondary">@stef-anast</a>
+            </nav>
+          </div>
+        </footer>
+      </div>
+    </div>
     {% block extra_js %}{% endblock %}
   </body>
 </html>

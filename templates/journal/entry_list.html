@@ -1,63 +1,75 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}History · SymptomLog{% endblock %}
+{% block title %}History - SymptomLog{% endblock %}
 
 {% block content %}
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-    <div>
-      <h1 class="h3 mb-1">History</h1>
-      <p class="text-body-secondary mb-0">Newest observations first. Dates and times use {{ timezone_name }}.</p>
+  <div class="page-header mt-0 mb-4 d-flex flex-row flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex flex-row">
+      <div>
+        <div class="page-pretitle">Your journal</div>
+        <h1 class="page-title mb-2">History</h1>
+        <p class="text-secondary mb-0">Newest observations first. Dates and times use {{ timezone_name }}.</p>
+      </div>
     </div>
-    <a href="{% url 'journal:entry_create' %}" class="btn btn-primary">Add entry</a>
+    <div class="ms-auto">
+      <a href="{% url 'journal:entry_create' %}" class="btn btn-primary">{% include "includes/icons/plus.html" only %} Add entry</a>
+    </div>
   </div>
 
-  <form method="get" action="{% url 'journal:entry_list' %}" class="border rounded bg-white p-3 mb-4" novalidate>
-    <fieldset>
-      <legend class="h6">Filter by recorded date</legend>
-      {% if filter_form.non_field_errors %}
-        <div class="alert alert-danger" role="alert">{{ filter_form.non_field_errors }}</div>
-      {% endif %}
-      <div class="row g-3 align-items-start">
-        {% for field in filter_form %}
-          <div class="col-sm-6 col-md-4">
-            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
-            {{ field }}
-            {% if field.errors %}<div class="small text-danger mt-1">{{ field.errors }}</div>{% endif %}
+  <form method="get" action="{% url 'journal:entry_list' %}" class="card mb-4" novalidate>
+    <div class="card-body">
+      <fieldset>
+        <legend class="card-title">Filter by recorded date</legend>
+        {% if filter_form.non_field_errors %}
+          <div class="alert alert-danger" role="alert">{{ filter_form.non_field_errors }}</div>
+        {% endif %}
+        <div class="row g-3 align-items-start">
+          {% for field in filter_form %}
+            <div class="col-sm-6 col-md-4">
+              <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="small text-danger mt-1">{{ field.errors }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <div class="col-md-4 align-self-end d-flex flex-wrap justify-content-end gap-2">
+            <a href="{% url 'journal:entry_list' %}" class="btn">Reset</a>
+            <button type="submit" class="btn btn-primary">Apply filters</button>
           </div>
-        {% endfor %}
-        <div class="col-md-4 align-self-end d-flex flex-wrap gap-2">
-          <button type="submit" class="btn btn-outline-primary">Apply filters</button>
-          <a href="{% url 'journal:entry_list' %}" class="btn btn-outline-secondary">Reset</a>
         </div>
-      </div>
-      <p class="form-text mb-0">Both dates are optional. The through date includes the whole day.</p>
-    </fieldset>
+        <p class="form-hint mt-3 mb-0">Both dates are optional. The through date includes the whole day.</p>
+      </fieldset>
+    </div>
   </form>
 
   {% if not filters_valid %}
-    <p role="status">Correct the date filters to view your entries.</p>
+    <p class="alert alert-warning" role="status">Correct the date filters to view your entries.</p>
   {% elif page_obj.paginator.count %}
     {% include "journal/includes/severity_chart.html" %}
-    <p class="small text-body-secondary">{{ page_obj.paginator.count }} entr{{ page_obj.paginator.count|pluralize:"y,ies" }}{% if has_filters %} in this date range{% endif %}.</p>
-    <ol class="list-unstyled">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <h2 class="subheader mb-0">Entries</h2>
+      <p class="small text-secondary mb-0">{{ page_obj.paginator.count }} entr{{ page_obj.paginator.count|pluralize:"y,ies" }}{% if has_filters %} in this date range{% endif %}.</p>
+    </div>
+    <ol class="list-unstyled mb-4">
       {% for entry in page_obj %}
         <li class="mb-3">
-          <article class="border rounded bg-white p-3 p-md-4" aria-labelledby="entry-{{ entry.pk }}-title">
-            <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
-              <div class="text-break">
-                <h2 id="entry-{{ entry.pk }}-title" class="h5 mb-1">{{ entry.symptom_name }}</h2>
-                <p class="small text-body-secondary mb-2">
-                  <time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"j M Y, H:i:s" }}</time>
-                </p>
-                <span class="badge text-bg-secondary">Severity {{ entry.severity }}/10</span>
+          <article class="card" aria-labelledby="entry-{{ entry.pk }}-title">
+            <div class="card-body">
+              <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+                <div class="text-break">
+                  <h3 id="entry-{{ entry.pk }}-title" class="card-title mb-1">{{ entry.symptom_name }}</h3>
+                  <p class="small text-secondary mb-2">
+                    <time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"j M Y, H:i:s" }}</time>
+                  </p>
+                  <span class="badge bg-blue-lt">Severity {{ entry.severity }}/10</span>
+                </div>
+                <div class="d-flex flex-shrink-0 justify-content-end gap-2 ms-auto">
+                  <a href="{% url 'journal:entry_edit' entry.pk %}" class="btn btn-sm" aria-label="Edit {{ entry.symptom_name }} recorded {{ entry.recorded_at|date:'j M Y, H:i:s' }}">{% include "includes/icons/pencil.html" only %} Edit</a>
+                  <a href="{% url 'journal:entry_delete' entry.pk %}" class="btn btn-ghost-danger btn-sm" aria-label="Delete {{ entry.symptom_name }} recorded {{ entry.recorded_at|date:'j M Y, H:i:s' }}">{% include "includes/icons/trash.html" only %} Delete</a>
+                </div>
               </div>
-              <div class="d-flex gap-3">
-                <a href="{% url 'journal:entry_edit' entry.pk %}" aria-label="Edit {{ entry.symptom_name }} recorded {{ entry.recorded_at|date:'j M Y, H:i:s' }}">Edit</a>
-                <a href="{% url 'journal:entry_delete' entry.pk %}" class="link-danger" aria-label="Delete {{ entry.symptom_name }} recorded {{ entry.recorded_at|date:'j M Y, H:i:s' }}">Delete</a>
-              </div>
+              {% if entry.notes %}<p class="text-break mt-3 mb-0">{{ entry.notes|linebreaksbr }}</p>{% endif %}
             </div>
-            {% if entry.notes %}<p class="text-break mt-3 mb-0">{{ entry.notes|linebreaksbr }}</p>{% endif %}
           </article>
         </li>
       {% endfor %}
@@ -65,24 +77,28 @@
     {% if page_obj.has_other_pages %}
       <nav class="d-flex flex-wrap align-items-center justify-content-between gap-3" aria-label="History pages">
         <div>
-          {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}" class="btn btn-outline-secondary">Previous</a>{% endif %}
+          {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}" class="btn">Previous</a>{% endif %}
         </div>
-        <span class="small text-body-secondary" aria-current="page">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <span class="small text-secondary" aria-current="page">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
         <div>
-          {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}" class="btn btn-outline-secondary">Next</a>{% endif %}
+          {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}" class="btn">Next</a>{% endif %}
         </div>
       </nav>
     {% endif %}
   {% elif has_filters %}
-    <div class="border rounded bg-white p-4">
-      <h2 class="h5">No entries in this date range</h2>
-      <p class="mb-0">Try different dates or <a href="{% url 'journal:entry_list' %}">reset the filters</a>.</p>
+    <div class="card">
+      <div class="empty">
+        <h2 class="empty-title">No entries in this date range</h2>
+        <p class="empty-subtitle text-secondary">Try different dates or <a href="{% url 'journal:entry_list' %}">reset the filters</a>.</p>
+      </div>
     </div>
   {% else %}
-    <div class="border rounded bg-white p-4">
-      <h2 class="h5">No entries yet</h2>
-      <p class="mb-3">Add a fictional observation to start your journal.</p>
-      <a href="{% url 'journal:entry_create' %}" class="btn btn-primary">Add your first entry</a>
+    <div class="card">
+      <div class="empty">
+        <h2 class="empty-title">No entries yet</h2>
+        <p class="empty-subtitle text-secondary">Add a fictional observation to start your journal.</p>
+        <div class="empty-action"><a href="{% url 'journal:entry_create' %}" class="btn btn-primary">{% include "includes/icons/plus.html" only %} Add your first entry</a></div>
+      </div>
     </div>
   {% endif %}
 {% endblock %}

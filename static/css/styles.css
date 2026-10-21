@@ -1,10 +1,39 @@
-﻿/* Bootstrap provides the components, spacing, and responsive layout. */
+/* Tabler provides the components, spacing, and responsive layout. */
 :root {
-  --bs-font-sans-serif: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tblr-font-sans-serif: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tblr-body-font-family: var(--tblr-font-sans-serif);
 }
 
 .app-container {
-  max-width: 64rem;
+  max-width: 68rem;
+}
+
+.auth-container {
+  max-width: 30rem;
+}
+
+.navbar .container-xl,
+.navbar-account,
+.account-name {
+  min-width: 0;
+}
+
+.navbar-logout {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+}
+
+.navbar-logout .icon {
+  margin: 0;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1100;
+  padding: 0.75rem 1rem;
+  background: white;
 }
 
 .severity-chart-container {

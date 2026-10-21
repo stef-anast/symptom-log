@@ -1,18 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}Create account · SymptomLog{% endblock %}
+{% block title %}Create account - SymptomLog{% endblock %}
 
 {% block content %}
-  <div class="row justify-content-center">
-    <section class="col-md-8 col-lg-6" aria-labelledby="register-title">
-      <h1 id="register-title" class="h3 mb-3">Create account</h1>
-      <p class="text-body-secondary">Choose a username and password for this demo. No email address is required.</p>
-      <form method="post" action="{% url 'journal:register' %}" class="border rounded bg-white p-4" novalidate>
+  <section class="auth-container mx-auto" aria-labelledby="register-title">
+    <form method="post" action="{% url 'journal:register' %}" class="card" novalidate>
+      <div class="card-body p-4">
+        <div class="subheader mb-2">Start your journal</div>
+        <h1 id="register-title" class="h2 mb-3">Create account</h1>
+        <p class="text-secondary mb-4">Choose a username and password for this demo. No email address is required.</p>
         {% csrf_token %}
         {% include "includes/form_fields.html" %}
         <button type="submit" class="btn btn-primary w-100">Create account</button>
-      </form>
-      <p class="mt-3">Already have an account? <a href="{% url 'journal:login' %}">Log in</a>.</p>
-    </section>
-  </div>
+      </div>
+    </form>
+    <p class="text-center text-secondary mt-4">Already have an account? <a href="{% url 'journal:login' %}" class="ms-2">Log in</a>.</p>
+  </section>
 {% endblock %}
