@@ -4,7 +4,7 @@ A small, server-rendered Django symptom journal intended to demonstrate practica
 
 ## Implementation status
 
-The project foundation is implemented: uv dependency management, environment-based Django configuration, SQLite, and a responsive landing page. Authentication, entry management, filtering, and visualization will follow in small increments.
+Implemented: uv dependency management, environment-based Django configuration, SQLite, a responsive landing page, and the symptom-entry model with migrations and model tests. Authentication, entry management, filtering, and visualization are the remaining milestones.
 
 ## Local setup
 
@@ -31,19 +31,38 @@ Open <http://127.0.0.1:8000/>. No environment activation is needed. Stop the dev
 uv run --env-file .env manage.py check
 uv run --env-file .env manage.py makemigrations --check --dry-run
 uv run --env-file .env manage.py test
+uv run black --check .
 ```
 
-There are no application tests yet; workflow and permission tests will accompany the features they validate. A successful run with zero tests is not evidence of workflow coverage.
+The model tests cover severity boundaries, database constraints on inserts and updates, required fields, text length limits, timestamps, deterministic ordering, and owner deletion. Workflow and permission tests will accompany authentication and entry management.
+
+Run only the model tests with:
+
+```powershell
+uv run --env-file .env manage.py test journal.tests.test_models
+```
+
+Format Python files with `uv run black .`.
 
 ## Architecture
 
 - `config/`: environment-aware settings, root URLs, WSGI and ASGI entry points.
-- `journal/`: the application's views, URLs, and future models, forms, migrations, and tests.
+- `journal/`: the symptom-entry model, migrations, tests, views, and URLs. Forms will be added with the entry workflows.
 - `templates/`: shared base template and journal pages.
 - `static/`: minimal local CSS for typography, content width, and keyboard focus. Bootstrap supplies the standard components and responsive layout.
 - `pyproject.toml` and `uv.lock`: declared dependencies and reproducible resolutions. This is an application, not an installable Python package.
 
 Python is restricted to the 3.13 series to keep local and deployment runtimes aligned. Django's standard authentication, session, CSRF, password validation, and security middleware are enabled. Timestamps will use Django's timezone-aware handling, with UTC as the default application timezone.
+
+## Entry model
+
+`SymptomEntry` has an owner, symptom name (up to 100 characters), severity (1–10), recorded datetime, optional notes (up to 2,000 characters), and creation timestamp. Names containing only whitespace are rejected during model validation. Notes use an empty string for no content.
+
+The recorded datetime defaults to the current time and remains editable; creation time is set once. Both use timezone-aware datetimes. Entries sort by recorded time descending, then ID descending to resolve ties. A composite owner/time/ID index supports user-specific chronological history. Deleting a user also deletes their entries.
+
+Severity has both model validators and a database check constraint. Django does not call `full_clean()` automatically on `save()` or queryset updates: the database therefore rejects out-of-range severity even when Python validation is bypassed. Text validation belongs to model/form validation; SQLite does not enforce these text length limits. Future entry forms will use `ModelForm` to run server-side validation.
+
+Ownership is a required relationship, not an authorization mechanism by itself. Views will explicitly filter entries by the authenticated owner. This milestone does not expose entry data through any page.
 
 ## Styling
 
