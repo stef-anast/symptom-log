@@ -42,7 +42,17 @@ Format Python with `uv run black .`. Run a specific module with, for example, `u
 
 Tests cover account and entry workflows, cross-user isolation, privilege-field tampering, CSRF, safe HTTP methods, login redirects, validation and database severity constraints, HTML/JSON escaping, date/time boundaries and daylight-saving transitions, pagination, chart limits, query counts, demo seeding, and deployment configuration. SQLite is the default test backend; see the deployment guide for testing with disposable PostgreSQL.
 
-Production security checks and static-file collection have passed locally. The live Vercel deployment and managed PostgreSQL connection remain to be verified. Screenshots and the final portfolio review are still pending.
+The final local review passed all 100 tests on SQLite, production security checks, migration consistency, formatting, and static-file collection. Browser checks covered responsive layouts, keyboard access, entry workflows, validation feedback, and the chart's JavaScript-free alternative. See [review results and remaining release checks](docs/review.md). Live deployment remains deferred.
+
+## Screenshots
+
+These screenshots use only fictional observations from an isolated local demo database.
+
+![Public landing page with a fictional journal preview](docs/screenshots/landing.png)
+
+![Signed-in history with date filters, severity chart, and entry actions](docs/screenshots/history.png)
+
+See the [mobile history view](docs/screenshots/history-mobile.png) and [entry form](docs/screenshots/entry-form.png) for additional views. Native date controls follow the browser's locale; application timestamps in these examples use UTC.
 
 ## Architecture
 
@@ -59,6 +69,8 @@ journal/
 templates/              Shared layout, account pages, journal pages
 static/                 Small CSS file and Chart.js configuration
 docs/deployment.md      Vercel and PostgreSQL release instructions
+docs/review.md          Review evidence and remaining release checks
+docs/screenshots/       Desktop and mobile screenshots using synthetic data
 ```
 
 The stack is Python 3.13, Django 6.1.2, Django templates, Tabler 1.7.0, and Chart.js 4.5.1. `pyproject.toml` declares dependencies; `uv.lock` records reproducible versions. Production adds Psycopg and `dj-database-url` for PostgreSQL. There is one Django app and no API, service layer, task queue, or frontend framework.
