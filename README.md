@@ -1,16 +1,14 @@
 # SymptomLog
 
-A small, server-rendered Django symptom journal intended to demonstrate practical Django engineering. **Use synthetic data only.** This portfolio demonstration is not a medical product and provides no diagnosis or treatment recommendations.
+A small, server-rendered Django journal for recording fictional symptoms, browsing history, and viewing severity over time. It demonstrates Django authentication, model/forms validation, ownership checks, ORM queries, templates, migrations, and tests.
 
-## Implementation status
+**Use synthetic data only.** This portfolio demonstration is not a medical product. It provides no diagnosis, treatment recommendations, or claims of clinical validity.
 
-Implemented: project configuration, authentication, symptom-entry creation/history/editing/deletion, date filtering, pagination, severity visualization, Bootstrap templates, and automated tests. Deployment preparation, demo data, screenshots, and final review remain.
+## Run locally
 
-## Local setup
+Prerequisites: [uv](https://docs.astral.sh/uv/getting-started/installation/), Git, and Python 3.13. uv can install Python if needed. No Node.js installation or frontend build is required.
 
-Prerequisites: [uv](https://docs.astral.sh/uv/getting-started/installation/), Git, and Python 3.13. uv can install Python 3.13 if it is missing.
-
-From the repository root, install the locked dependencies:
+From the repository root:
 
 ```powershell
 uv sync --locked
@@ -19,13 +17,19 @@ uv run --env-file .env manage.py migrate
 uv run --env-file .env manage.py runserver
 ```
 
-On macOS/Linux, replace `Copy-Item .env.example .env` with `cp .env.example .env`.
+On macOS/Linux, use `cp .env.example .env` instead of `Copy-Item`. Open <http://127.0.0.1:8000/>, register, and add fictional observations. Stop the server with Ctrl+C.
 
-Open <http://127.0.0.1:8000/>. No environment activation is needed. Stop the development server with Ctrl+C.
+`.env` is ignored by Git. Django does not load it automatically: uv's `--env-file` option loads it for each command. The example secret is for local development only.
 
-`.env` is ignored by Git. It is loaded explicitly by uv's `--env-file` option, not by Django. Deployment should inject environment variables directly. The example key is suitable only for local development.
+To populate a separate demo account with fourteen fictional observations:
 
-## Verification
+```powershell
+uv run --env-file .env manage.py seed_demo --username demo
+```
+
+The command prompts for a password, applies Django's password validators, and creates a regular account. It leaves an existing username unchanged, including its password and entries. For automation it also accepts `SYMPTOMLOG_DEMO_PASSWORD` from the environment; never commit a password.
+
+## Verify
 
 ```powershell
 uv run --env-file .env manage.py check
@@ -34,101 +38,92 @@ uv run --env-file .env manage.py test
 uv run black --check .
 ```
 
-Tests cover model and form validation, database severity constraints, account workflows, ownership and privilege-field tampering, cross-user isolation, safe HTTP methods, safe login redirects, CSRF protection, HTML/JSON escaping, date boundaries, daylight-saving transitions, pagination, chart data limits, and query counts. Both account and entry workflows have end-to-end request tests with CSRF checks enabled.
+Format Python with `uv run black .`. Run a specific module with, for example, `uv run --env-file .env manage.py test journal.tests.test_views`.
 
-Run an individual test module with:
-
-```powershell
-uv run --env-file .env manage.py test journal.tests.test_models
-uv run --env-file .env manage.py test journal.tests.test_auth
-uv run --env-file .env manage.py test journal.tests.test_forms journal.tests.test_views
-```
-
-Format Python files with `uv run black .`.
+Tests cover account and entry workflows, cross-user isolation, privilege-field tampering, CSRF, safe HTTP methods, login redirects, validation and database severity constraints, HTML/JSON escaping, date/time boundaries and daylight-saving transitions, pagination, chart limits, query counts, demo seeding, and deployment configuration. SQLite is the default test backend; see the deployment guide for testing with disposable PostgreSQL.
 
 ## Architecture
 
-- `config/`: environment-aware settings, root URLs, WSGI and ASGI entry points.
-- `journal/`: the symptom-entry model, authentication/entry/filter forms, views, URLs, migrations, and tests.
-- `static/js/trend.js`: a small Chart.js configuration; Django selects the observations and safely serializes chart data.
-- `templates/`: shared base template and journal pages.
-- `static/`: minimal local CSS for typography, content width, and keyboard focus. Bootstrap supplies the standard components and responsive layout.
-- `pyproject.toml` and `uv.lock`: declared dependencies and reproducible resolutions. This is an application, not an installable Python package.
+```text
+config/                 Environment-aware settings, root URLs, WSGI/ASGI
+journal/
+  models.py             SymptomEntry and database constraints/index
+  forms.py              Authentication, entry, and date-filter forms
+  views.py              Request handling and owner-scoped ORM queries
+  urls.py               Named application routes
+  migrations/           Committed schema history
+  management/commands/  Synthetic demo data command
+  tests/                Django test suite
+templates/              Shared layout, account pages, journal pages
+static/                 Small CSS file and Chart.js configuration
+docs/deployment.md      Vercel and PostgreSQL release instructions
+```
 
-Python is restricted to the 3.13 series to keep local and deployment runtimes aligned. Django's standard authentication, session, CSRF, password validation, and security middleware are enabled. Timestamps use Django's timezone-aware handling, with UTC as the default application timezone.
+The stack is Python 3.13, Django 6.1.2, Django templates, Bootstrap 5.3.8, and Chart.js 4.5.1. `pyproject.toml` declares dependencies; `uv.lock` records reproducible versions. Production adds Psycopg and `dj-database-url` for PostgreSQL. There is one Django app and no API, service layer, task queue, or frontend framework.
 
-## Authentication
+### Authentication and ownership
 
-- `/accounts/register/`: username/password registration using Django's `UserCreationForm`. Successful registration redirects to login with a confirmation message. No email address is collected.
-- `/accounts/login/`: Django's `LoginView` and `AuthenticationForm`, with Bootstrap widget styling. Django validates the `next` redirect target to prevent redirects to untrusted sites. The default destination is the home page.
-- `/accounts/logout/`: Django's `LogoutView`, invoked by a CSRF-protected POST form in the navigation. GET requests do not log users out.
+Registration uses Django's `UserCreationForm`, login uses `LoginView`/`AuthenticationForm`, and logout uses a CSRF-protected POST to `LogoutView`. Django provides password hashing, password validation, sessions, and safe handling of login redirects. No email address is collected.
 
-The built-in user model, session backend, password hashing, and password validators provide the authentication behavior. Form subclasses only add styling and password-manager autocomplete attributes. A small registration view handles user creation; it does not accept user privilege fields. Password reset and email verification are outside this demo's scope.
-
-To try the workflow, start the development server, create a demo account from the home page, log in, add a fictional entry, and open History. Use a second demo account to verify that entries are isolated between accounts.
-
-## Entry workflows
+All entry pages require authentication. Every history query and edit/delete lookup filters by `request.user`; another user's entry and an unknown ID both return 404. Owner and creation time are excluded from editable form fields. The create view assigns ownership on the server. Private pages have cache-control headers that prevent storing their content. Mutations use CSRF-protected POST followed by redirect; deletion requires a confirmation page.
 
 | URL | Behavior |
 | --- | --- |
-| `/entries/` | Owner-specific history, newest recorded time first; optional date filtering and 20 entries per page |
-| `/entries/new/` | GET displays the form; valid POST creates an entry owned by the authenticated user |
-| `/entries/<id>/edit/` | GET displays the existing entry; valid POST updates its editable fields |
-| `/entries/<id>/delete/` | GET displays confirmation; POST permanently deletes the entry |
+| `/` | Introduction and account/journal navigation |
+| `/accounts/register/` | Register and redirect to login |
+| `/accounts/login/` | Log in |
+| `/accounts/logout/` | Log out through POST |
+| `/entries/` | History, date filters, and severity chart |
+| `/entries/new/` | Create an entry |
+| `/entries/<id>/edit/` | Edit an owned entry |
+| `/entries/<id>/delete/` | Confirm and delete an owned entry |
 
-All entry pages require login and send cache-control headers that prevent storing private page content. Edit and delete lookups filter by the authenticated owner before looking up the ID. Another user's entry and an unknown ID both return 404. Owner and creation time are excluded from the entry form; the create view assigns the owner on the server. Every mutation uses a CSRF-protected POST form and redirects after success.
+### Data and validation
 
-Date/time inputs and history use the configured `DJANGO_TIME_ZONE`, displayed beside the controls. Datetime input supports seconds. Django rejects ambiguous and nonexistent local times during daylight-saving transitions.
+`SymptomEntry` stores an owner, symptom name (up to 100 characters), severity (1-10), recorded datetime, optional notes (up to 2,000 characters), and creation timestamp. The recorded time defaults to now and remains editable; creation time is set once. Deleting a user deletes their entries.
 
-History accepts optional `start_date` and `end_date` query parameters in `YYYY-MM-DD` format. The end date includes the entire local calendar day. Filters become UTC timestamp bounds: inclusive midnight on the start date, exclusive midnight after the end date. This respects daylight-saving changes and lets the database use the owner/time index. Invalid or reversed ranges display errors and no results. Pagination retains the filters; applying new filters starts from the first page.
+The `ModelForm` validates submitted input on the server. Model validators reject whitespace-only names, oversized notes, and invalid severity. A database check constraint also enforces severity bounds when Python validation is bypassed. Django does not call `full_clean()` automatically during `save()` or queryset updates; text validation therefore belongs to the model/form boundary. SQLite does not enforce text column length limits.
 
-The history lists severity numerically as `N/10`, escapes user content, and preserves note line breaks. Empty history and empty filtered results have distinct messages. Deletion has a separate confirmation page and a cancel link.
+Entries sort by recorded time descending, then ID descending for stable ties. A composite owner/time/ID index supports the main query. History uses twenty entries per page; pagination preserves date filters.
 
-## Severity visualization
+### Dates and visualization
 
-History includes a [Chart.js 4.5.1](https://www.chartjs.org/docs/latest/) scatter plot, loaded from a version-pinned CDN script without npm or a build step. The horizontal axis represents recorded time; the vertical axis always spans severity 1–10. Every dot is an observation, with the symptom name, time, and numeric severity in its tooltip. Different symptoms share the plot without connecting lines or aggregation. This is a display of synthetic observations, not a clinical interpretation.
+Django stores timezone-aware timestamps. Inputs and displayed dates use the configured application timezone, shown beside the controls. The default is UTC; this deliberately small application does not have individual user timezone preferences. Django rejects ambiguous or nonexistent local times during daylight-saving transitions.
 
-The chart uses the same owner-filtered queryset and validated date range as history, independently of the current history page. It shows the latest 100 matching observations in chronological order and discloses when that limit applies. Narrow the date range to inspect older observations. History pagination remains available for every entry.
+Date filters accept `YYYY-MM-DD`. The start bound is inclusive local midnight; the end bound is exclusive midnight after the selected end date. This includes the entire end day, respects daylight-saving changes, and uses timestamp comparisons suitable for the index. Invalid/reversed filters display errors and no results.
 
-The canvas has an accessible name and description. An expandable HTML table provides the same observations and exact values; it also distinguishes observations that overlap in the plot. Without JavaScript, or if the CDN is unavailable, the table stays open and the page remains usable. The chart resizes to its container, and the table supports keyboard scrolling on narrow screens. Empty or invalid date ranges do not load the chart scripts.
+The Chart.js scatter plot shows the latest 100 matching observations in chronological order, independently of the current history page. A notice discloses truncation. Points use elapsed-time spacing and numeric severity; different symptoms have no connecting lines or aggregation. Tooltips identify the symptom, time, and severity.
 
-Chart data adds one bounded query that loads only the fields needed for the visualization. A populated history page uses five database queries regardless of the number of plotted observations: session, authenticated user, filtered count, chart observations, and paginated history.
+Django's [`json_script` filter](https://docs.djangoproject.com/en/6.1/ref/templates/builtins/#json-script) safely transfers chart data to JavaScript. A numeric timestamp axis and native `Intl.DateTimeFormat` avoid a date-adapter dependency. The chart adds one bounded query loading only its required fields. A populated history page performs five queries: session, user, matching count, chart observations, and paginated entries.
 
-Django's [`json_script` filter](https://docs.djangoproject.com/en/6.1/ref/templates/builtins/#json-script) safely passes timestamps, names, and severity values to the local JavaScript file. Chart.js manages axes, positioning, responsiveness, and tooltips. A linear timestamp axis with native `Intl.DateTimeFormat` labels preserves elapsed-time spacing and the configured application timezone without a separate date adapter. No Django chart wrapper or extra Python dependency is needed.
+An expandable HTML table provides exact chart values and overlapping observations. It remains open if JavaScript or the chart CDN fails. The chart has an accessible name/description; severity is always shown numerically as `N/10`. Forms have labels and validation feedback, navigation has a skip link, and keyboard focus stays visible.
 
-## Entry model
+### Styling
 
-`SymptomEntry` has an owner, symptom name (up to 100 characters), severity (1–10), recorded datetime, optional notes (up to 2,000 characters), and creation timestamp. Names containing only whitespace are rejected during model validation. Notes use an empty string for no content.
+Bootstrap supplies responsive layout and standard components. It is loaded from a version-pinned jsDelivr URL with Subresource Integrity. Source Sans 3 loads from Google Fonts with `display=swap` and system-font fallbacks. Chart.js is also version-pinned on jsDelivr. A small local stylesheet sets typography, content width, focus styles, and chart height.
 
-The recorded datetime defaults to the current time and remains editable; creation time is set once. Both use timezone-aware datetimes. Entries sort by recorded time descending, then ID descending to resolve ties. A composite owner/time/ID index supports user-specific chronological history. Deleting a user also deletes their entries.
-
-Severity has both model validators and a database check constraint. Django does not call `full_clean()` automatically on `save()` or queryset updates: the database therefore rejects out-of-range severity even when Python validation is bypassed. Text validation belongs to model/form validation; SQLite does not enforce these text length limits. The entry `ModelForm` runs server-side validation for create and edit.
-
-Ownership is a required relationship, not an authorization mechanism by itself. Views explicitly filter entries by the authenticated owner.
-
-## Styling
-
-[Bootstrap 5.3.8](https://getbootstrap.com/docs/5.3/getting-started/introduction/) is loaded as a version-pinned stylesheet from jsDelivr, with Subresource Integrity verification. Use Bootstrap's standard form, button, table, and layout classes in Django templates. No Node.js installation, CSS build step, or Bootstrap JavaScript is required.
-
-The browser needs an internet connection to load Bootstrap. If the CDN is unavailable, the page remains readable but loses its Bootstrap styling. Bootstrap can be self-hosted through Django static files later if offline operation becomes a requirement.
-
-[Source Sans 3](https://fonts.google.com/specimen/Source+Sans+3) is loaded from Google Fonts in weights 400, 500, 600, and 700. Bootstrap's shared font variable applies it throughout the interface. `display=swap` keeps text visible while the font loads, and system fonts provide a fallback if Google Fonts is unavailable.
+External assets require an internet connection. If unavailable, forms and journal workflows remain functional; styling/fonts fall back and chart data remains accessible in its HTML table. There is no Bootstrap JavaScript or CSS build step.
 
 ## Configuration
 
 | Variable | Behavior |
 | --- | --- |
 | `DJANGO_DEBUG` | `true` or `false`; defaults to `false` |
-| `DJANGO_SECRET_KEY` | Required; production rejects weak and development keys |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated hosts; production requires explicit hosts |
-| `DJANGO_TIME_ZONE` | Application timezone; defaults to `UTC` |
-| `DJANGO_DB_PATH` | SQLite path; defaults to `db.sqlite3` in the project root |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated origins, including scheme, if required by the hosting setup |
+| `DJANGO_SECRET_KEY` | Required; production rejects weak/development keys |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated hosts; production rejects empty/wildcard hosts |
+| `DJANGO_TIME_ZONE` | IANA application timezone; defaults to `UTC` |
+| `DATABASE_URL` | PostgreSQL URL; absent means local SQLite, except Vercel where it is required |
+| `DJANGO_DB_PATH` | Optional local SQLite path; defaults to `db.sqlite3` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Optional comma-separated exact trusted origins, including scheme |
 
-## Deployment direction
+## Deploy
 
-The initial target is one WSGI instance with HTTPS and persistent storage for SQLite. Production defaults enable HTTPS redirects and secure session/CSRF cookies. TLS termination and proxy settings must be configured for the chosen host; forwarded headers must only be trusted from a controlled proxy.
+Follow [the Vercel and PostgreSQL deployment guide](docs/deployment.md). Vercel runs the WSGI application and serves collected static assets; PostgreSQL persists entries and sessions across deployments. Database migrations are a deliberate release step. Production enforces TLS database connections, secure cookies, HTTPS redirects, and HSTS. Preview deployments use separate database credentials.
 
-The production server, static-file serving, persistent-volume setup, backups, deployment checks, and provider-specific instructions will be completed in the deployment milestone. This foundation is not yet a deployable release. Do not use Django's development server for production.
+The repository includes the deployment configuration. A live deployment and PostgreSQL integration test still require provisioned services and their credentials.
 
-If the host uses ephemeral storage or multiple application instances, use managed PostgreSQL instead of a local SQLite file.
+## Scope and interview discussion
+
+The main decisions are conventional Django request handling, explicit owner-scoped queries, form/model/database validation at their respective boundaries, timezone-aware indexed filtering, and a small accessible chart. SQLite keeps local setup simple; PostgreSQL solves persistence and concurrent connections on a serverless host.
+
+The application intentionally omits password reset/email verification, user-specific timezones, advanced analytics, and health integrations. Django's built-in authentication does not provide login throttling; a public deployment should configure the host's request/rate controls. The demonstration is not designed for storing real health information.
