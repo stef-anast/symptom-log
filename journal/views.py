@@ -48,6 +48,11 @@ def entry_list(request):
         entries = entries.none()
 
     page_obj = Paginator(entries, 20).get_page(request.GET.get("page"))
+    trend_limit = 100
+    trend_entries = list(
+        entries.only("symptom_name", "severity", "recorded_at")[:trend_limit]
+    )
+    trend_entries.reverse()
     return render(
         request,
         "journal/entry_list.html",
@@ -59,6 +64,17 @@ def entry_list(request):
                 request.GET.get("start_date") or request.GET.get("end_date")
             ),
             "timezone_name": timezone.get_current_timezone_name(),
+            "trend_entries": trend_entries,
+            "trend_data": [
+                {
+                    "x": int(entry.recorded_at.timestamp() * 1000),
+                    "y": entry.severity,
+                    "symptom": entry.symptom_name,
+                }
+                for entry in trend_entries
+            ],
+            "trend_limit": trend_limit,
+            "trend_limited": page_obj.paginator.count > trend_limit,
         },
     )
 

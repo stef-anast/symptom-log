@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}History · SymptomLog{% endblock %}
 
@@ -37,6 +38,7 @@
   {% if not filters_valid %}
     <p role="status">Correct the date filters to view your entries.</p>
   {% elif page_obj.paginator.count %}
+    {% include "journal/includes/severity_chart.html" %}
     <p class="small text-body-secondary">{{ page_obj.paginator.count }} entr{{ page_obj.paginator.count|pluralize:"y,ies" }}{% if has_filters %} in this date range{% endif %}.</p>
     <ol class="list-unstyled">
       {% for entry in page_obj %}
@@ -82,5 +84,12 @@
       <p class="mb-3">Add a fictional observation to start your journal.</p>
       <a href="{% url 'journal:entry_create' %}" class="btn btn-primary">Add your first entry</a>
     </div>
+  {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+  {% if trend_entries %}
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script defer src="{% static 'js/trend.js' %}"></script>
   {% endif %}
 {% endblock %}

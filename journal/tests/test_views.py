@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth import get_user_model
@@ -245,7 +246,154 @@ class EntryViewTests(TestCase):
             self.client.get(reverse("journal:entry_list"))
 
         self.assertEqual(len(small_history), len(larger_history))
-        self.assertLessEqual(len(larger_history), 4)
+        self.assertLessEqual(len(larger_history), 5)
+
+    def test_chart_contains_only_owned_observations_in_chronological_order(self):
+        response = self.client.get(reverse("journal:entry_list"))
+
+        self.assertEqual(response.context["trend_entries"], [self.older, self.recent])
+        self.assertEqual(
+            response.context["trend_data"],
+            [
+                {
+                    "x": int(entry.recorded_at.timestamp() * 1000),
+                    "y": entry.severity,
+                    "symptom": entry.symptom_name,
+                }
+                for entry in (self.older, self.recent)
+            ],
+        )
+        self.assertNotContains(response, self.other_entry.symptom_name)
+        self.assertNotContains(response, self.other_entry.notes)
+
+    def test_chart_uses_the_history_date_filters(self):
+        response = self.client.get(
+            reverse("journal:entry_list"), {"end_date": "2026-01-05"}
+        )
+
+        self.assertEqual(response.context["trend_entries"], [self.older])
+        self.assertContains(response, "View chart data (1 observation)")
+        self.assertNotContains(response, self.recent.symptom_name)
+
+    def test_chart_does_not_change_when_history_page_changes(self):
+        SymptomEntry.objects.bulk_create(
+            [
+                SymptomEntry(
+                    owner=self.owner,
+                    symptom_name="Sample chart observation",
+                    severity=5,
+                    recorded_at=datetime(2026, 1, 16, tzinfo=UTC)
+                    + timedelta(hours=index),
+                )
+                for index in range(25)
+            ]
+        )
+        first_page = self.client.get(reverse("journal:entry_list"))
+        second_page = self.client.get(reverse("journal:entry_list"), {"page": "2"})
+
+        first_points = first_page.context["trend_entries"]
+        second_points = second_page.context["trend_entries"]
+        self.assertEqual(len(first_points), 27)
+        self.assertEqual(
+            [entry.pk for entry in first_points],
+            [entry.pk for entry in second_points],
+        )
+        self.assertNotEqual(
+            list(first_page.context["page_obj"]), list(second_page.context["page_obj"])
+        )
+
+    def test_chart_limits_to_latest_100_observations_and_discloses_the_limit(self):
+        entries = SymptomEntry.objects.bulk_create(
+            [
+                SymptomEntry(
+                    owner=self.owner,
+                    symptom_name=f"Sample chart observation {index}",
+                    severity=5,
+                    recorded_at=datetime(2026, 2, 1, tzinfo=UTC)
+                    + timedelta(hours=index),
+                )
+                for index in range(101)
+            ]
+        )
+
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(reverse("journal:entry_list"))
+
+        points = response.context["trend_entries"]
+        self.assertEqual([entry.pk for entry in points], [e.pk for e in entries[1:]])
+        self.assertContains(response, "Showing the latest 100 of 103 observations")
+        self.assertEqual(response.context["page_obj"].paginator.count, 103)
+        self.assertLessEqual(len(queries), 5)
+
+    def test_empty_or_invalid_ranges_have_no_chart(self):
+        for filters in (
+            {"start_date": "2027-01-01"},
+            {"start_date": "invalid"},
+        ):
+            with self.subTest(filters=filters):
+                response = self.client.get(reverse("journal:entry_list"), filters)
+
+                self.assertEqual(response.context["trend_entries"], [])
+                self.assertEqual(response.context["trend_data"], [])
+                self.assertNotContains(response, "Severity over time")
+                self.assertNotContains(response, "View chart data")
+                self.assertNotContains(response, "chart.umd.min.js")
+
+        self.owner.symptom_entries.all().delete()
+        response = self.client.get(reverse("journal:entry_list"))
+        self.assertEqual(response.context["trend_entries"], [])
+        self.assertNotContains(response, "Severity over time")
+
+    def test_chart_has_an_accessible_name_and_a_table_without_javascript(self):
+        response = self.client.get(reverse("journal:entry_list"))
+
+        self.assertContains(response, 'role="img"')
+        self.assertContains(
+            response,
+            'aria-labelledby="trend-heading" aria-describedby="trend-description"',
+        )
+        self.assertContains(response, '<details id="trend-table" class="mt-3" open>')
+        self.assertContains(
+            response, "The chart is unavailable. View the chart data below."
+        )
+        self.assertContains(response, "View chart data (2 observations)")
+        self.assertContains(response, "Chart observations, oldest first.")
+        self.assertContains(response, '<th scope="col">', count=3)
+        self.assertContains(response, "Severity runs from 1 (lowest) to 10 (highest)")
+        self.assertContains(response, 'id="severity-data" type="application/json"')
+        self.assertContains(response, "chart.js@4.5.1/dist/chart.umd.min.js")
+        self.assertContains(response, "/static/js/trend.js")
+
+    def test_chart_escapes_names_in_json_and_table_cells(self):
+        self.recent.symptom_name = '</script><script>alert("sample")</script>&'
+        self.recent.save()
+
+        response = self.client.get(reverse("journal:entry_list"))
+
+        self.assertContains(response, "&lt;/script&gt;&lt;script&gt;")
+        self.assertContains(response, r"\u003C/script\u003E")
+        self.assertContains(response, r"\u0026")
+        self.assertNotContains(response, '<script>alert("sample")</script>')
+
+        serialized = (
+            response.content.decode()
+            .split('<script id="severity-data" type="application/json">', 1)[1]
+            .split("</script>", 1)[0]
+        )
+        payload = json.loads(serialized)
+        self.assertEqual(payload[-1]["symptom"], self.recent.symptom_name)
+        self.assertEqual(set(payload[-1]), {"x", "y", "symptom"})
+
+    def test_chart_labels_use_the_active_timezone(self):
+        with timezone.override("Europe/Athens"):
+            response = self.client.get(reverse("journal:entry_list"))
+
+        self.assertContains(response, 'data-timezone="Europe/Athens"')
+        self.assertContains(response, "15 Jan 2026, 11:30:00")
+        self.assertEqual(
+            response.context["trend_data"][-1]["x"],
+            int(self.recent.recorded_at.timestamp() * 1000),
+        )
 
     def test_create_get_renders_an_accessible_form_without_writing(self):
         response = self.client.get(reverse("journal:entry_create"))

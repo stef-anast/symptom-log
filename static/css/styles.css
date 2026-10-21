@@ -7,6 +7,11 @@
   max-width: 64rem;
 }
 
+.severity-chart-container {
+  position: relative;
+  height: 20rem;
+}
+
 :focus-visible {
   outline: 3px solid #0a58ca;
   outline-offset: 3px;

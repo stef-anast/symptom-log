@@ -1,0 +1,38 @@
+<section class="border rounded bg-white p-3 p-md-4 mb-4" aria-labelledby="trend-heading">
+  <h2 id="trend-heading" class="h5">Severity over time</h2>
+  <p id="trend-description" class="small text-body-secondary">Each dot represents one observation. Different symptoms are shown together without connecting lines. Severity runs from 1 (lowest) to 10 (highest). Dates and times use {{ timezone_name }}.</p>
+  {% if trend_limited %}
+    <p class="small">Showing the latest {{ trend_limit }} of {{ page_obj.paginator.count }} observations matching your filters. Narrow the date range to see a smaller set.</p>
+  {% endif %}
+  <p id="trend-fallback" class="small text-body-secondary">The chart is unavailable. View the chart data below.</p>
+  <div id="trend-container" class="severity-chart-container" hidden>
+    <canvas id="severity-chart" role="img" aria-labelledby="trend-heading" aria-describedby="trend-description" data-timezone="{{ timezone_name }}">
+      Exact dates, symptom names, and severity values are available in the chart data table below.
+    </canvas>
+  </div>
+  {{ trend_data|json_script:"severity-data" }}
+  <details id="trend-table" class="mt-3" open>
+    <summary class="text-primary">View chart data ({{ trend_entries|length }} observation{{ trend_entries|length|pluralize }})</summary>
+    <div class="table-responsive mt-3" tabindex="0" role="region" aria-label="Chart data table; scroll horizontally if needed">
+      <table class="table table-sm mb-0">
+        <caption>Chart observations, oldest first. All dates and times use {{ timezone_name }}. Observations with the same time and severity may overlap in the chart.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Recorded date and time</th>
+            <th scope="col">Symptom</th>
+            <th scope="col">Severity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in trend_entries %}
+            <tr>
+              <td><time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"j M Y, H:i:s" }}</time></td>
+              <td class="text-break">{{ entry.symptom_name }}</td>
+              <td>{{ entry.severity }}/10</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>

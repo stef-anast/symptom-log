@@ -4,7 +4,7 @@ A small, server-rendered Django symptom journal intended to demonstrate practica
 
 ## Implementation status
 
-Implemented: project configuration, authentication, symptom-entry creation/history/editing/deletion, date filtering, pagination, Bootstrap templates, and automated model/form/workflow tests. Trend visualization and deployment preparation remain.
+Implemented: project configuration, authentication, symptom-entry creation/history/editing/deletion, date filtering, pagination, severity visualization, Bootstrap templates, and automated tests. Deployment preparation, demo data, screenshots, and final review remain.
 
 ## Local setup
 
@@ -34,7 +34,7 @@ uv run --env-file .env manage.py test
 uv run black --check .
 ```
 
-Tests cover model and form validation, database severity constraints, account workflows, ownership and privilege-field tampering, cross-user isolation, safe HTTP methods, safe login redirects, CSRF protection, HTML escaping, date boundaries, daylight-saving transitions, pagination, and query counts. Both account and entry workflows have end-to-end request tests with CSRF checks enabled.
+Tests cover model and form validation, database severity constraints, account workflows, ownership and privilege-field tampering, cross-user isolation, safe HTTP methods, safe login redirects, CSRF protection, HTML/JSON escaping, date boundaries, daylight-saving transitions, pagination, chart data limits, and query counts. Both account and entry workflows have end-to-end request tests with CSRF checks enabled.
 
 Run an individual test module with:
 
@@ -50,6 +50,7 @@ Format Python files with `uv run black .`.
 
 - `config/`: environment-aware settings, root URLs, WSGI and ASGI entry points.
 - `journal/`: the symptom-entry model, authentication/entry/filter forms, views, URLs, migrations, and tests.
+- `static/js/trend.js`: a small Chart.js configuration; Django selects the observations and safely serializes chart data.
 - `templates/`: shared base template and journal pages.
 - `static/`: minimal local CSS for typography, content width, and keyboard focus. Bootstrap supplies the standard components and responsive layout.
 - `pyproject.toml` and `uv.lock`: declared dependencies and reproducible resolutions. This is an application, not an installable Python package.
@@ -82,6 +83,18 @@ Date/time inputs and history use the configured `DJANGO_TIME_ZONE`, displayed be
 History accepts optional `start_date` and `end_date` query parameters in `YYYY-MM-DD` format. The end date includes the entire local calendar day. Filters become UTC timestamp bounds: inclusive midnight on the start date, exclusive midnight after the end date. This respects daylight-saving changes and lets the database use the owner/time index. Invalid or reversed ranges display errors and no results. Pagination retains the filters; applying new filters starts from the first page.
 
 The history lists severity numerically as `N/10`, escapes user content, and preserves note line breaks. Empty history and empty filtered results have distinct messages. Deletion has a separate confirmation page and a cancel link.
+
+## Severity visualization
+
+History includes a [Chart.js 4.5.1](https://www.chartjs.org/docs/latest/) scatter plot, loaded from a version-pinned CDN script without npm or a build step. The horizontal axis represents recorded time; the vertical axis always spans severity 1–10. Every dot is an observation, with the symptom name, time, and numeric severity in its tooltip. Different symptoms share the plot without connecting lines or aggregation. This is a display of synthetic observations, not a clinical interpretation.
+
+The chart uses the same owner-filtered queryset and validated date range as history, independently of the current history page. It shows the latest 100 matching observations in chronological order and discloses when that limit applies. Narrow the date range to inspect older observations. History pagination remains available for every entry.
+
+The canvas has an accessible name and description. An expandable HTML table provides the same observations and exact values; it also distinguishes observations that overlap in the plot. Without JavaScript, or if the CDN is unavailable, the table stays open and the page remains usable. The chart resizes to its container, and the table supports keyboard scrolling on narrow screens. Empty or invalid date ranges do not load the chart scripts.
+
+Chart data adds one bounded query that loads only the fields needed for the visualization. A populated history page uses five database queries regardless of the number of plotted observations: session, authenticated user, filtered count, chart observations, and paginated history.
+
+Django's [`json_script` filter](https://docs.djangoproject.com/en/6.1/ref/templates/builtins/#json-script) safely passes timestamps, names, and severity values to the local JavaScript file. Chart.js manages axes, positioning, responsiveness, and tooltips. A linear timestamp axis with native `Intl.DateTimeFormat` labels preserves elapsed-time spacing and the configured application timezone without a separate date adapter. No Django chart wrapper or extra Python dependency is needed.
 
 ## Entry model
 
