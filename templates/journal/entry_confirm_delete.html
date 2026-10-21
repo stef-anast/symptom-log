@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load tz %}
+
+{% block title %}Delete entry · SymptomLog{% endblock %}
+
+{% block content %}
+  <div class="row">
+    <section class="col-lg-8" aria-labelledby="delete-title">
+      <h1 id="delete-title" class="h3 mb-3">Delete entry?</h1>
+      <p>This permanently deletes the following entry. This cannot be undone.</p>
+      <div class="border rounded bg-white p-4 mb-4">
+        <h2 class="h5 text-break">{{ entry.symptom_name }}</h2>
+        <p class="mb-1">Severity {{ entry.severity }}/10</p>
+        {% get_current_timezone as timezone_name %}
+        <p class="text-body-secondary mb-0"><time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"j M Y, H:i:s" }}</time> ({{ timezone_name }})</p>
+      </div>
+      <form method="post" action="{% url 'journal:entry_delete' entry.pk %}" class="d-flex flex-wrap gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Delete entry</button>
+        <a href="{% url 'journal:entry_list' %}" class="btn btn-outline-secondary">Cancel</a>
+      </form>
+    </section>
+  </div>
+{% endblock %}

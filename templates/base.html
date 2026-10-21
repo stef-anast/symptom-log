@@ -29,6 +29,8 @@
         <a class="navbar-brand fw-semibold mb-0" href="{% url 'journal:home' %}">SymptomLog</a>
         <nav class="d-flex flex-wrap align-items-center gap-3" aria-label="Account">
           {% if user.is_authenticated %}
+            <a href="{% url 'journal:entry_list' %}" class="link-secondary">History</a>
+            <a href="{% url 'journal:entry_create' %}" class="btn btn-primary btn-sm">Add entry</a>
             <span class="small text-body-secondary">Signed in as <strong class="text-break">{{ user.get_username }}</strong></span>
             <form method="post" action="{% url 'journal:logout' %}" class="mb-0">
               {% csrf_token %}
@@ -45,7 +47,7 @@
       {% if messages %}
         <div aria-live="polite">
           {% for message in messages %}
-            <p class="alert alert-info">{{ message }}</p>
+            <p class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-danger{% else %}alert-info{% endif %}">{{ message }}</p>
           {% endfor %}
         </div>
       {% endif %}

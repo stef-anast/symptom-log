@@ -7,7 +7,12 @@
     <div class="col-lg-8">
       <h1 id="welcome-title" class="h3 mb-3">Symptom journal</h1>
       <p class="text-body-secondary mb-4">Record symptom observations, severity, and notes, then review their history over time.</p>
-      {% if not user.is_authenticated %}
+      {% if user.is_authenticated %}
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          <a href="{% url 'journal:entry_create' %}" class="btn btn-primary">Add entry</a>
+          <a href="{% url 'journal:entry_list' %}" class="btn btn-outline-secondary">View history</a>
+        </div>
+      {% else %}
         <div class="d-flex flex-wrap gap-2 mb-4">
           <a href="{% url 'journal:register' %}" class="btn btn-primary">Create account</a>
           <a href="{% url 'journal:login' %}" class="btn btn-outline-secondary">Log in</a>

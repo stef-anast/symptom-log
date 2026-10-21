@@ -4,7 +4,7 @@ A small, server-rendered Django symptom journal intended to demonstrate practica
 
 ## Implementation status
 
-Implemented: project configuration, the symptom-entry model and migration, registration, login, logout, responsive Bootstrap templates, and model/authentication tests. Entry management, filtering, and visualization are the remaining milestones.
+Implemented: project configuration, authentication, symptom-entry creation/history/editing/deletion, date filtering, pagination, Bootstrap templates, and automated model/form/workflow tests. Trend visualization and deployment preparation remain.
 
 ## Local setup
 
@@ -34,13 +34,14 @@ uv run --env-file .env manage.py test
 uv run black --check .
 ```
 
-The model tests cover severity boundaries, database constraints on inserts and updates, required fields, text length limits, timestamps, deterministic ordering, and owner deletion. Authentication tests cover registration validation, password hashing, privilege-field rejection, invalid credentials, inactive users, safe redirects, and POST-only logout. CSRF checks are explicitly enabled for the full account workflow and missing-token rejection tests. Entry permission tests will accompany entry management.
+Tests cover model and form validation, database severity constraints, account workflows, ownership and privilege-field tampering, cross-user isolation, safe HTTP methods, safe login redirects, CSRF protection, HTML escaping, date boundaries, daylight-saving transitions, pagination, and query counts. Both account and entry workflows have end-to-end request tests with CSRF checks enabled.
 
 Run an individual test module with:
 
 ```powershell
 uv run --env-file .env manage.py test journal.tests.test_models
 uv run --env-file .env manage.py test journal.tests.test_auth
+uv run --env-file .env manage.py test journal.tests.test_forms journal.tests.test_views
 ```
 
 Format Python files with `uv run black .`.
@@ -48,7 +49,7 @@ Format Python files with `uv run black .`.
 ## Architecture
 
 - `config/`: environment-aware settings, root URLs, WSGI and ASGI entry points.
-- `journal/`: the symptom-entry model, authentication forms, views, URLs, migrations, and tests.
+- `journal/`: the symptom-entry model, authentication/entry/filter forms, views, URLs, migrations, and tests.
 - `templates/`: shared base template and journal pages.
 - `static/`: minimal local CSS for typography, content width, and keyboard focus. Bootstrap supplies the standard components and responsive layout.
 - `pyproject.toml` and `uv.lock`: declared dependencies and reproducible resolutions. This is an application, not an installable Python package.
@@ -63,7 +64,24 @@ Python is restricted to the 3.13 series to keep local and deployment runtimes al
 
 The built-in user model, session backend, password hashing, and password validators provide the authentication behavior. Form subclasses only add styling and password-manager autocomplete attributes. A small registration view handles user creation; it does not accept user privilege fields. Password reset and email verification are outside this demo's scope.
 
-To try the workflow, start the development server, create a demo account from the home page, log in, and use the navigation's logout button. Journal-entry pages are not available yet.
+To try the workflow, start the development server, create a demo account from the home page, log in, add a fictional entry, and open History. Use a second demo account to verify that entries are isolated between accounts.
+
+## Entry workflows
+
+| URL | Behavior |
+| --- | --- |
+| `/entries/` | Owner-specific history, newest recorded time first; optional date filtering and 20 entries per page |
+| `/entries/new/` | GET displays the form; valid POST creates an entry owned by the authenticated user |
+| `/entries/<id>/edit/` | GET displays the existing entry; valid POST updates its editable fields |
+| `/entries/<id>/delete/` | GET displays confirmation; POST permanently deletes the entry |
+
+All entry pages require login and send cache-control headers that prevent storing private page content. Edit and delete lookups filter by the authenticated owner before looking up the ID. Another user's entry and an unknown ID both return 404. Owner and creation time are excluded from the entry form; the create view assigns the owner on the server. Every mutation uses a CSRF-protected POST form and redirects after success.
+
+Date/time inputs and history use the configured `DJANGO_TIME_ZONE`, displayed beside the controls. Datetime input supports seconds. Django rejects ambiguous and nonexistent local times during daylight-saving transitions.
+
+History accepts optional `start_date` and `end_date` query parameters in `YYYY-MM-DD` format. The end date includes the entire local calendar day. Filters become UTC timestamp bounds: inclusive midnight on the start date, exclusive midnight after the end date. This respects daylight-saving changes and lets the database use the owner/time index. Invalid or reversed ranges display errors and no results. Pagination retains the filters; applying new filters starts from the first page.
+
+The history lists severity numerically as `N/10`, escapes user content, and preserves note line breaks. Empty history and empty filtered results have distinct messages. Deletion has a separate confirmation page and a cancel link.
 
 ## Entry model
 
@@ -71,9 +89,9 @@ To try the workflow, start the development server, create a demo account from th
 
 The recorded datetime defaults to the current time and remains editable; creation time is set once. Both use timezone-aware datetimes. Entries sort by recorded time descending, then ID descending to resolve ties. A composite owner/time/ID index supports user-specific chronological history. Deleting a user also deletes their entries.
 
-Severity has both model validators and a database check constraint. Django does not call `full_clean()` automatically on `save()` or queryset updates: the database therefore rejects out-of-range severity even when Python validation is bypassed. Text validation belongs to model/form validation; SQLite does not enforce these text length limits. Future entry forms will use `ModelForm` to run server-side validation.
+Severity has both model validators and a database check constraint. Django does not call `full_clean()` automatically on `save()` or queryset updates: the database therefore rejects out-of-range severity even when Python validation is bypassed. Text validation belongs to model/form validation; SQLite does not enforce these text length limits. The entry `ModelForm` runs server-side validation for create and edit.
 
-Ownership is a required relationship, not an authorization mechanism by itself. Views will explicitly filter entries by the authenticated owner. This milestone does not expose entry data through any page.
+Ownership is a required relationship, not an authorization mechanism by itself. Views explicitly filter entries by the authenticated owner.
 
 ## Styling
 

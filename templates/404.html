@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found · SymptomLog{% endblock %}
+
+{% block content %}
+  <h1 class="h3">Page not found</h1>
+  <p>The page or entry is unavailable.</p>
+  <a href="{% url 'journal:home' %}" class="btn btn-outline-secondary">Back to home</a>
+{% endblock %}
