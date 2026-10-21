@@ -42,6 +42,8 @@ Format Python with `uv run black .`. Run a specific module with, for example, `u
 
 Tests cover account and entry workflows, cross-user isolation, privilege-field tampering, CSRF, safe HTTP methods, login redirects, validation and database severity constraints, HTML/JSON escaping, date/time boundaries and daylight-saving transitions, pagination, chart limits, query counts, demo seeding, and deployment configuration. SQLite is the default test backend; see the deployment guide for testing with disposable PostgreSQL.
 
+The full 98-test suite has passed locally against both SQLite and PostgreSQL 18. Production security checks and static-file collection also pass. The live Vercel deployment and managed PostgreSQL connection remain to be verified.
+
 ## Architecture
 
 ```text
@@ -120,7 +122,7 @@ External assets require an internet connection. If unavailable, forms and journa
 
 Follow [the Vercel and PostgreSQL deployment guide](docs/deployment.md). Vercel runs the WSGI application and serves collected static assets; PostgreSQL persists entries and sessions across deployments. Database migrations are a deliberate release step. Production enforces TLS database connections, secure cookies, HTTPS redirects, and HSTS. Preview deployments use separate database credentials.
 
-The repository includes the deployment configuration. A live deployment and PostgreSQL integration test still require provisioned services and their credentials.
+The repository includes the deployment configuration. Live deployment verification requires the Vercel project and managed database to be provisioned.
 
 ## Scope and interview discussion
 

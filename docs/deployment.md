@@ -83,7 +83,34 @@ Run the normal tests against SQLite using the README commands. Also run them aga
 uv run --env-file .env.test-postgres manage.py test --noinput
 ```
 
-Django creates and drops a test database; the test database role needs `CREATEDB`. Never point this command at the production database or use production credentials. PostgreSQL execution and the live Vercel smoke check require provisioned services; configuration tests alone do not verify either integration.
+Django creates and drops a test database; the test database role needs `CREATEDB`. Never point this command at the production database or use production credentials. The full 98-test suite has passed locally against SQLite and PostgreSQL 18. The managed database connection and live Vercel smoke check still require provisioned services; local tests do not verify those integrations.
+
+For local PostgreSQL verification, an optional disposable container is enough. Django still runs through uv on the host; no application image or Compose setup is needed. Start Docker, then run:
+
+```powershell
+docker run --name symptomlog-postgres-test --rm -d -p 127.0.0.1:5433:5432 -e POSTGRES_USER=symptomlog -e POSTGRES_PASSWORD=local-test-password -e POSTGRES_DB=symptomlog_test postgres:18
+docker exec symptomlog-postgres-test pg_isready -U symptomlog -d symptomlog_test
+```
+
+Wait until the readiness command reports accepting connections. Set these values in the ignored `.env.test-postgres` file:
+
+```dotenv
+DJANGO_DEBUG=true
+DJANGO_SECRET_KEY=local-postgres-test-only-do-not-use-in-production
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,[::1]
+DJANGO_TIME_ZONE=UTC
+DATABASE_URL=postgresql://symptomlog:local-test-password@127.0.0.1:5433/symptomlog_test?sslmode=disable
+```
+
+Run the PostgreSQL test command above. These credentials and disabled TLS are only for this disposable database bound to localhost. The image's initial user can create Django's test database. No manual migration step is needed before `manage.py test`; the test runner applies migrations itself.
+
+When finished, stop the disposable container:
+
+```powershell
+docker stop symptomlog-postgres-test
+```
+
+The `--rm` flag removes the container and its anonymous data volume when stopped. See the [official PostgreSQL image documentation](https://hub.docker.com/_/postgres).
 
 You can check production static-file collection locally without connecting to the database:
 
