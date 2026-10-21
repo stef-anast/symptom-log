@@ -1,0 +1,12 @@
+.git/
+.venv/
+.uv-cache/
+.npm-cache/
+.env
+.env.*
+*.sqlite3*
+**/__pycache__/
+.coverage
+htmlcov/
+staticfiles/
+docs/
