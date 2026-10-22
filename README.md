@@ -42,7 +42,7 @@ Format Python with `uv run black .`. Run a specific module with, for example, `u
 
 Tests cover account and entry workflows, cross-user isolation, privilege-field tampering, CSRF, safe HTTP methods, login redirects, validation and database severity constraints, HTML/JSON escaping, date/time boundaries and daylight-saving transitions, pagination, chart limits, query counts, demo seeding, and deployment configuration. SQLite is the default test backend; see the deployment guide for testing with disposable PostgreSQL.
 
-The final local review passed all 100 tests on SQLite, production security checks, migration consistency, formatting, and static-file collection. Browser checks covered responsive layouts, keyboard access, entry workflows, validation feedback, and the chart's JavaScript-free alternative. See [review results and remaining release checks](docs/review.md). Live deployment remains deferred.
+The local suite passes all 101 tests on SQLite, including checks that admin endpoints return 404. Production security checks, migration consistency, formatting, and static-file collection have passed locally. Browser checks covered responsive layouts, keyboard access, entry workflows, validation feedback, and the chart's JavaScript-free alternative. See [review results and remaining release checks](docs/review.md). Live deployment remains deferred.
 
 ## Screenshots
 
@@ -78,6 +78,8 @@ The stack is Python 3.13, Django 6.1.2, Django templates, Tabler 1.7.0, and Char
 ### Authentication and ownership
 
 Registration uses Django's `UserCreationForm`, login uses `LoginView`/`AuthenticationForm`, and logout uses a CSRF-protected POST to `LogoutView`. Django provides password hashing, password validation, sessions, and safe handling of login redirects. No email address is collected.
+
+The Django admin application and its URL routes are disabled in every environment, including Vercel. `/admin/` returns 404, including for staff and superuser accounts. Account maintenance uses Django management commands such as `changepassword`.
 
 The default login destination is entry history (`/entries/`); a safe `next` URL takes precedence. Signed-in users visiting `/` or the registration page are redirected to history. Signed-out visitors see the landing page, and logout returns there. The home response is not cached because its destination depends on authentication state.
 
@@ -146,7 +148,7 @@ The browser needs an internet connection to load Tabler. If the CDN is unavailab
 
 Follow [the Vercel and PostgreSQL deployment guide](docs/deployment.md). Vercel runs the WSGI application and serves collected static assets; PostgreSQL persists entries and sessions across deployments. Database migrations are a deliberate release step. Production enforces TLS database connections, secure cookies, HTTPS redirects, and HSTS. Preview deployments use separate database credentials.
 
-The repository includes the deployment configuration. Live deployment verification requires the Vercel project and managed database to be provisioned.
+Neon PostgreSQL has been provisioned, and both its direct and pooled connection URLs have been verified from local development. Use the pooled URL as Vercel's `DATABASE_URL` and the direct URL for migrations and administration. The application reads only `DATABASE_URL`. Live Vercel deployment verification remains pending.
 
 ## Scope and interview discussion
 

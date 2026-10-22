@@ -1,6 +1,6 @@
 # Deploy to Vercel with PostgreSQL
 
-SymptomLog uses Vercel's native Django integration and a separate managed PostgreSQL database. Local development continues to use SQLite when `DATABASE_URL` is absent.
+SymptomLog uses Vercel's native Django integration and Neon managed PostgreSQL. Local development continues to use SQLite when `DATABASE_URL` is absent. Both direct and pooled Neon URLs have been verified from local development; live Vercel verification remains pending.
 
 The repository's `pyproject.toml` selects `config.wsgi:application`. Vercel installs the locked Python dependencies, runs `collectstatic`, serves the collected files through its CDN, and runs Django as a Python function. No additional application server, static-file middleware, or frontend build is needed. See the [Vercel Django documentation](https://vercel.com/docs/frameworks/full-stack/django) and [Python runtime documentation](https://vercel.com/docs/functions/runtimes/python).
 
@@ -9,6 +9,8 @@ The repository's `pyproject.toml` selects `config.wsgi:application`. Vercel inst
 Create a dedicated database with a managed PostgreSQL provider, preferably in the same region as the Vercel function. Use the provider's TLS connection URL. A transaction-pooled URL is suitable for runtime traffic; for example, [Neon's Django guide](https://neon.com/docs/guides/django) describes its pooled connection setup. No provider-specific SDK is required.
 
 The application uses `CONN_MAX_AGE=0`, disables server-side cursors for transaction-pool compatibility, and sets a ten-second connection timeout. Production requires TLS (`sslmode=require`, `verify-ca`, or `verify-full`); preserve any stronger TLS parameters supplied by the provider. URL-encode special characters in credentials, or copy the provider-generated URL directly.
+
+Use Neon's pooled URL as Vercel's `DATABASE_URL` and its direct URL as the `DATABASE_URL` in your local migration environment file. The application reads only `DATABASE_URL`; `DATABASE_URL_POOLED` is not read automatically. Copy the appropriate URL from Neon's Connect dialog, preserving all supplied security parameters.
 
 Use separate databases or database branches for Production and Preview. Preview deployments must never receive the production database URL. Choose a provider plan with the backup and restore capabilities you need, and verify those settings before sharing the application.
 
@@ -70,6 +72,7 @@ On the deployed HTTPS site:
 3. Confirm the chart renders and its data table works. Check mobile layout and the locally served CSS/JavaScript assets.
 4. Log out, then log back in. Redeploy and confirm entries persist in PostgreSQL.
 5. Verify a missing entry returns the friendly 404 page and server errors do not display debug information.
+6. Confirm `/admin/` returns 404. The Django admin application and its routes are disabled; use management commands for account maintenance.
 
 Production enables secure cookies, HTTPS redirects, and one-year HSTS including subdomains and the preload directive. Use a hostname whose subdomains are all HTTPS-ready; this setting does not itself submit the domain to a browser preload list. Vercel's HTTPS forwarding prevents redirect loops. If moving to another host, review the proxy trust setting first.
 
@@ -83,7 +86,7 @@ Run the normal tests against SQLite using the README commands. Also run them aga
 uv run --env-file .env.test-postgres manage.py test --noinput
 ```
 
-Django creates and drops a test database; the test database role needs `CREATEDB`. Never point this command at the production database or use production credentials. Run the full suite against PostgreSQL before a release. The managed database connection and live Vercel smoke check still require provisioned services; local tests do not verify those integrations.
+Django creates and drops a test database; the test database role needs `CREATEDB`. Never point this command at the production database or use production credentials. Run the full suite against PostgreSQL before a release. Local Neon connectivity has been confirmed separately; it does not verify the full suite or the live Vercel runtime.
 
 For local PostgreSQL verification, an optional disposable container is enough. Django still runs through uv on the host; no application image or Compose setup is needed. Start Docker, then run:
 

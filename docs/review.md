@@ -6,7 +6,8 @@ The local application is ready for portfolio review. No blocking defects were fo
 
 | Area | Result |
 | --- | --- |
-| Automated workflows | All 100 Django tests passed on SQLite, including authentication, CRUD, invalid input, cross-user isolation, CSRF, and safe HTTP methods. |
+| Automated workflows | All 101 Django tests passed on SQLite, including authentication, CRUD, invalid input, cross-user isolation, CSRF, safe HTTP methods, and disabled admin endpoints. |
+| Admin exposure | The admin application and routes are removed. Tests confirm admin pages return 404 for anonymous visitors and authenticated superusers. |
 | Authorization | List and chart queries and edit/delete lookups filter by the authenticated owner. Posted owner and privilege fields cannot change ownership or account privileges. |
 | Validation and database | Form/model validation and database severity constraints cover the 1-10 bounds. Migration consistency checks passed. Text limits are enforced by Django; SQLite does not enforce column lengths. |
 | Date handling | Tests cover timezone conversion, inclusive calendar-day filters, daylight-saving transitions, ambiguous/nonexistent entry times, and filter overflow. |
@@ -16,18 +17,19 @@ The local application is ready for portfolio review. No blocking defects were fo
 | Accessibility | Browser checks confirmed keyboard access to the skip link and valid error/help references on an invalid severity field. With JavaScript disabled, the chart table remained open with all fourteen observations. Labels, numeric severity, focus styling, and the mobile logout label were reviewed. This was not a full assistive-technology audit. |
 | Configuration | Production `check --deploy --fail-level WARNING` passed. `collectstatic` succeeded, and Black passed. Environment files, local databases, caches, and generated static files are ignored; tracked configuration contains development examples only. |
 | Setup | A separate source copy migrated a new SQLite database successfully using the existing Python environment. A new dependency installation in a fresh environment was not repeated. |
+| Neon connectivity | The developer confirmed that the local application works with both the direct and pooled Neon connection URLs on 22 October 2026. This does not verify the Vercel runtime or replace the PostgreSQL test suite. |
 
 The screenshots were captured from the rendered application with Tabler, Source Sans 3, and Chart.js loaded. Because this execution environment blocks outbound browser requests, the browser received the downloaded public assets at their original URLs through local request interception. Application templates and CDN URLs were unchanged; the Tabler core CSS integrity hash matched. This verifies rendering with those assets, rather than public CDN connectivity from this environment.
 
 ## Remaining release checks
 
-An earlier test suite passed against local PostgreSQL 18.6. The final merged 100-test suite still needs a PostgreSQL run: its latest attempt could not connect to the local container. Before deployment, start the disposable database and run:
+An earlier test suite passed against local PostgreSQL 18.6. The current 101-test suite still needs a PostgreSQL run; the most recent local PostgreSQL connection attempt could not reach the container. Before deployment, start the disposable database and run:
 
 ```powershell
 uv run --env-file .env.test-postgres manage.py test --noinput
 ```
 
-The managed PostgreSQL TLS connection, Vercel build/runtime behavior, persistent data across redeploys, and live HTTPS smoke checks require provisioned services. Follow [the deployment guide](deployment.md) when deployment resumes. A public deployment also needs host-level login/request rate controls; Django's built-in authentication does not supply throttling.
+Neon direct and pooled connections have been verified from local development. Vercel build/runtime behavior, persistent data across redeploys, and live HTTPS smoke checks remain to be verified. Follow [the deployment guide](deployment.md) when deployment resumes. A public deployment also needs host-level login/request rate controls; Django's built-in authentication does not supply throttling.
 
 ## Interview discussion
 

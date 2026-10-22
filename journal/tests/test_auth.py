@@ -31,6 +31,17 @@ class AuthenticationTests(TestCase):
         self.assertContains(response, 'autocomplete="new-password"', count=2)
         self.assertIn("no-store", response.headers["Cache-Control"])
 
+    def test_admin_endpoints_return_404_even_for_a_superuser(self):
+        superuser = get_user_model().objects.create_superuser(
+            username="demo-superuser", password=self.password
+        )
+        for authenticated in (False, True):
+            if authenticated:
+                self.client.force_login(superuser)
+            for path in ("/admin/", "/admin/login/", "/admin/auth/user/"):
+                with self.subTest(authenticated=authenticated, path=path):
+                    self.assertEqual(self.client.get(path).status_code, 404)
+
     def test_registration_creates_a_regular_user_with_a_hashed_password(self):
         response = self.client.post(
             reverse("journal:register"), self.registration_data, follow=True
